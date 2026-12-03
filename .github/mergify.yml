@@ -55,7 +55,7 @@ queue_rules:
       - check-success=test-server (nightly, centos, amd64)
       - check-success=test-server (nightly, fedora, amd64)
     merge_method: rebase
-    update_method: rebase
+    update_method: merge
     # A real GitHub user account is required to rebase/merge PRs opened by
     # GitHub Apps (e.g. dependabot). GitHub restrictions prevent Mergify's own
     # app from pushing the rebased commits on App-authored PRs.
@@ -156,8 +156,9 @@ pull_request_rules:
       - conflict
     actions:
       comment:
-        message: "This pull request now has conflicts with the target branch.
-        Please resolve these conflicts and force push the updated branch."
+        message: >-
+          This pull request now has conflicts with the target branch.
+          Please resolve these conflicts and force push the updated branch.
   # Label PRs that have been sitting there unchanged, aging like a fine wine
   #
   # NOTE: the updated-at "counter" resets every time the PR is changed so
