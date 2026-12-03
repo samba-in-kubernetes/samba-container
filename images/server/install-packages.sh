@@ -203,7 +203,7 @@ samba_packages=(\
     samba-vfs-iouring \
     ctdb)
 case "${package_selection}-${OS_BASE}" in
-    *devbuilds-*|*nightly-*)
+    *devbuilds-*|*nightly-*|*-fedora)
         samba_packages+=(samba-vfs-cephrgw)
     ;;&
     allvfs-*)
