@@ -17,7 +17,7 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # We need a newer version of shellcheck to avoid problems with the
       # relative imports. Our scripts work on v0.7.2 and up but not the
       # v0.7.0 preinstalled in the ubutnu image. We can force a local
@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
@@ -68,13 +68,22 @@ jobs:
           - package_source: ceph20
             os: centos
             arch: {name: arm64, host: ubuntu-24.04-arm}
+          # include ceph21 (umbrella) on centos only
+          - package_source: ceph21
+            os: centos
+            arch: {name: amd64, host: ubuntu-24.04}
+          - package_source: ceph21
+            os: centos
+            arch: {name: arm64, host: ubuntu-24.04-arm}
+
+    continue-on-error: ${{ matrix.os == 'opensuse' }}
     name: build-server (${{ matrix.package_source}}, ${{ matrix.os }}, ${{ matrix.arch.name }})
     runs-on: ${{ matrix.arch.host }}
     env:
       BUILDAH_FORMAT: oci
       IMG_TAG: ${{ matrix.package_source }}-${{ matrix.os }}-${{ matrix.arch.name }}
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Build the server image
         run: make KIND=server PACKAGE_SOURCE=${{ matrix.package_source }} OS_NAME=${{ matrix.os }} BUILD_ARCH=${{ matrix.arch.name }} build-image
       - name: Save image
@@ -83,7 +92,7 @@ jobs:
           -o samba-server_${{ env.IMG_TAG }}
           samba-server:${{ env.IMG_TAG }}
       - name: Upload server image
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: action_image_artifact_samba-server_${{ env.IMG_TAG }}
           path: samba-server_${{ env.IMG_TAG }}
@@ -105,13 +114,14 @@ jobs:
           # the distro packages for centos do not include an ad-dc
           - package_source: default
             os: centos
+    continue-on-error: ${{ matrix.os == 'opensuse' }}
     name: build-ad-server (${{ matrix.package_source}}, ${{ matrix.os }}, ${{ matrix.arch.name }})
     runs-on: ${{ matrix.arch.host }}
     env:
       BUILDAH_FORMAT: oci
       IMG_TAG: ${{ matrix.package_source }}-${{ matrix.os }}-${{ matrix.arch.name }}
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Build the ad server image
         run: make KIND=ad-server PACKAGE_SOURCE=${{ matrix.package_source }} OS_NAME=${{ matrix.os }} BUILD_ARCH=${{ matrix.arch.name }} build-image
       - name: Save image
@@ -120,7 +130,7 @@ jobs:
           -o samba-ad-server_${{ env.IMG_TAG }}
           samba-ad-server:${{ env.IMG_TAG }}
       - name: Upload ad server image
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: action_image_artifact_samba-ad-server_${{ env.IMG_TAG }}
           path: samba-ad-server_${{ env.IMG_TAG }}
@@ -134,13 +144,14 @@ jobs:
         arch:
           - {name: amd64, host: ubuntu-24.04}
           - {name: arm64, host: ubuntu-24.04-arm}
+    continue-on-error: ${{ matrix.os == 'opensuse' }}
     name: build-client (${{ matrix.os }}, ${{ matrix.arch.name }})
     runs-on: ${{ matrix.arch.host }}
     env:
       BUILDAH_FORMAT: oci
       IMG_TAG: default-${{ matrix.os }}-${{ matrix.arch.name}}
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: build the client image
         run: make KIND=client OS_NAME=${{ matrix.os }} BUILD_ARCH=${{ matrix.arch.name }} build-image
       # The client image is used as a base for the samba-toolbox build process.
@@ -150,7 +161,7 @@ jobs:
           -o samba-client_${{ env.IMG_TAG }}
           samba-client:${{ env.IMG_TAG }}
       - name: Upload the client image
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: action_image_artifact_samba-client_${{ env.IMG_TAG }}
           path: samba-client_${{ env.IMG_TAG }}
@@ -162,6 +173,7 @@ jobs:
       matrix:
         os: [centos, fedora, opensuse]
         arch: [amd64]
+    continue-on-error: ${{ matrix.os == 'opensuse' }}
     name: build-toolbox (${{ matrix.os }}, ${{ matrix.arch }})
     needs: build-client
     runs-on: ubuntu-latest
@@ -169,11 +181,11 @@ jobs:
       BUILDAH_FORMAT: oci
       IMG_TAG: default-${{ matrix.os }}-${{ matrix.arch }}
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       # Download locally stored samba-client image to be used as base for building
       # samba-toolbox.
       - name: Download client image
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: "action_image_artifact_samba-client_${{ env.IMG_TAG }}"
       - name: Load client image
@@ -194,7 +206,7 @@ jobs:
           -o samba-toolbox_${{ env.IMG_TAG }}
           samba-toolbox:${{ env.IMG_TAG }}
       - name: Upload the toolbox image
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: action_image_artifact_samba-toolbox_${{ env.IMG_TAG }}
           path: samba-toolbox_${{ env.IMG_TAG }}
@@ -218,15 +230,19 @@ jobs:
           - package_source: ceph20
             os: centos
             arch: amd64
+          - package_source: ceph21
+            os: centos
+            arch: amd64
+    continue-on-error: ${{ matrix.os == 'opensuse' }}
     needs: build-server
     runs-on: ubuntu-latest
     env:
       BUILDAH_FORMAT: oci
       IMG_TAG: ${{ matrix.package_source }}-${{ matrix.os }}-${{ matrix.arch }}
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Download server image
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: "action_image_artifact_samba-server_${{ env.IMG_TAG }}"
       - name: Load server image
@@ -249,6 +265,7 @@ jobs:
           # the distro packages for centos do not include an ad-dc
           - package_source: default
             os: centos
+    continue-on-error: ${{ matrix.os == 'opensuse' }}
     needs:
       - build-ad-server
       - build-server
@@ -258,9 +275,9 @@ jobs:
       IMG_TAG: ${{ matrix.package_source }}-${{ matrix.os }}-${{ matrix.arch }}
       CONTAINER_CMD: docker  # this k3d tool requires docker
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Download ad server image
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: "action_image_artifact_samba-ad-server_${{ env.IMG_TAG }}"
       - name: Load ad server image
@@ -268,7 +285,7 @@ jobs:
           ${{ env.CONTAINER_CMD }} image load -i "samba-ad-server_${{ env.IMG_TAG }}"
           ${{ env.CONTAINER_CMD }} image tag "localhost/samba-ad-server:${{ env.IMG_TAG }}" "samba-ad-server:${{ env.IMG_TAG }}" || true
       - name: Download file server image
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: "action_image_artifact_samba-server_${{ env.IMG_TAG }}"
       - name: Set up k3d
@@ -308,12 +325,12 @@ jobs:
       contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event_name)
       && github.repository == 'samba-in-kubernetes/samba-container'
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: log in to quay.io
         run: ${CONTAINER_CMD} login -u "${{ secrets.QUAY_USER }}" -p "${{ secrets.QUAY_PASS }}" quay.io
       # pull in already built images we plan on pushing
       - name: Download images
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: "action_image_artifact_samba-*"
           path: image_files
@@ -333,6 +350,8 @@ jobs:
           --no-distro-qualified
           -i samba-server:ceph20-centos-amd64
           -i samba-server:ceph20-centos-arm64
+          -i samba-server:ceph21-centos-amd64
+          -i samba-server:ceph21-centos-arm64
           -i samba-server:default-centos-amd64
           -i samba-server:default-centos-arm64
           -i samba-server:default-fedora-amd64
@@ -361,6 +380,8 @@ jobs:
           --container-engine=${CONTAINER_CMD}
           -i ${REPO_BASE}/samba-server:ceph20-centos-amd64
           -i ${REPO_BASE}/samba-server:ceph20-centos-arm64
+          -i ${REPO_BASE}/samba-server:ceph21-centos-amd64
+          -i ${REPO_BASE}/samba-server:ceph21-centos-arm64
           -i ${REPO_BASE}/samba-server:default-centos-amd64
           -i ${REPO_BASE}/samba-server:default-centos-arm64
           -i ${REPO_BASE}/samba-server:default-fedora-amd64
@@ -397,6 +418,8 @@ jobs:
           --push-format=oci
           -i ${REPO_BASE}/samba-server:ceph20-centos-amd64
           -i ${REPO_BASE}/samba-server:ceph20-centos-arm64
+          -i ${REPO_BASE}/samba-server:ceph21-centos-amd64
+          -i ${REPO_BASE}/samba-server:ceph21-centos-arm64
           -i ${REPO_BASE}/samba-server:default-centos-amd64
           -i ${REPO_BASE}/samba-server:default-centos-arm64
           -i ${REPO_BASE}/samba-server:default-fedora-amd64
